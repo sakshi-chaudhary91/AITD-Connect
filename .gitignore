@@ -1,0 +1,24 @@
+# Secrets
+.env
+
+# Python
+venv/
+.venv/
+env/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Database aur generated data
+*.db
+backend/data/uploads/
+backend/data/chroma/
+
+# Logs
+*.log
+
+# Editor aur OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
