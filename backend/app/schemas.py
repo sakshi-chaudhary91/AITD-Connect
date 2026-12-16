@@ -2,6 +2,7 @@ from datetime import datetime, date
 from pydantic import (BaseModel, EmailStr, ConfigDict, Field,
                       computed_field, model_validator)
 from .models import Role, NoticeCategory
+from typing import Annotated, Literal
 
 
 # ---------- Department ----------
@@ -193,3 +194,84 @@ class SubjectOut(BaseModel):
     @property
     def syllabus_url(self) -> str | None:
         return f"/files/{self.syllabus_file}" if self.syllabus_file else None
+
+# ---------- Timetable ----------
+HHMM = Annotated[str, Field(pattern=r"^([01]\d|2[0-3]):[0-5]\d$", examples=["10:00"])]
+Day = Literal["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+
+
+class TimetableCreate(BaseModel):
+    department_id: int
+    semester: int = Field(ge=1, le=8)
+    day: Day
+    start_time: HHMM
+    end_time: HHMM
+    subject_id: int | None = None
+    faculty_id: int | None = None
+    room: str | None = Field(default=None, max_length=30)
+
+    @model_validator(mode="after")
+    def check_times(self):
+        if self.end_time <= self.start_time:
+            raise ValueError("end_time must be after start_time")
+        return self
+
+
+class TimetableUpdate(BaseModel):
+    department_id: int | None = None
+    semester: int | None = Field(default=None, ge=1, le=8)
+    day: Day | None = None
+    start_time: HHMM | None = None
+    end_time: HHMM | None = None
+    subject_id: int | None = None
+    faculty_id: int | None = None
+    room: str | None = Field(default=None, max_length=30)
+
+
+class TimetableOut(BaseModel):
+    id: int
+    department_id: int
+    semester: int
+    day: str
+    start_time: str
+    end_time: str
+    subject_id: int | None
+    faculty_id: int | None
+    room: str | None
+    subject_name: str | None = None
+    subject_code: str | None = None
+    faculty_name: str | None = None
+
+
+# ---------- Exams ----------
+class ExamCreate(BaseModel):
+    exam_type: str = Field(min_length=2, max_length=50)  # Mid-sem, End-sem, Practical
+    department_id: int | None = None  # None = sabhi departments
+    semester: int = Field(ge=1, le=8)
+    subject_id: int | None = None
+    exam_date: date
+    start_time: HHMM | None = None
+    venue: str | None = Field(default=None, max_length=100)
+
+
+class ExamUpdate(BaseModel):
+    exam_type: str | None = Field(default=None, min_length=2, max_length=50)
+    department_id: int | None = None
+    semester: int | None = Field(default=None, ge=1, le=8)
+    subject_id: int | None = None
+    exam_date: date | None = None
+    start_time: HHMM | None = None
+    venue: str | None = Field(default=None, max_length=100)
+
+
+class ExamOut(BaseModel):
+    id: int
+    exam_type: str
+    department_id: int | None
+    semester: int
+    subject_id: int | None
+    exam_date: date
+    start_time: str | None
+    venue: str | None
+    subject_name: str | None = None
+    subject_code: str | None = None
