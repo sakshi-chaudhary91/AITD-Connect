@@ -4,6 +4,10 @@ from pydantic import (BaseModel, EmailStr, ConfigDict, Field,
 from .models import Role, NoticeCategory
 from typing import Annotated, Literal
 from datetime import datetime, date, timedelta, timezone
+import re
+from pydantic import (BaseModel, EmailStr, ConfigDict, Field,
+                      computed_field, model_validator, field_validator)
+from .models import Role, NoticeCategory
 
 
 # ---------- Department ----------
@@ -391,3 +395,104 @@ class EligibilityResult(BaseModel):
     eligible: bool
     min_percentage: float | None
     note: str
+
+# ---------- Hostels ----------
+HostelGender = Literal["boys", "girls"]
+
+
+class HostelCreate(BaseModel):
+    name: str = Field(min_length=2, max_length=100)
+    gender: HostelGender
+    capacity: int | None = Field(default=None, ge=0)
+    fee_per_year: int | None = Field(default=None, ge=0)
+    facilities: str | None = None
+    rules: str | None = None
+
+
+class HostelUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=2, max_length=100)
+    gender: HostelGender | None = None
+    capacity: int | None = Field(default=None, ge=0)
+    fee_per_year: int | None = Field(default=None, ge=0)
+    facilities: str | None = None
+    rules: str | None = None
+
+
+class HostelOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    gender: str
+    capacity: int | None
+    fee_per_year: int | None
+    facilities: str | None
+    rules: str | None
+
+
+# ---------- Infrastructure ----------
+class InfrastructureCreate(BaseModel):
+    name: str = Field(min_length=2, max_length=100)  # Library, Labs, Canteen...
+    description: str | None = None
+    image_url: str | None = Field(default=None, max_length=255)
+
+
+class InfrastructureUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=2, max_length=100)
+    description: str | None = None
+    image_url: str | None = Field(default=None, max_length=255)
+
+
+class InfrastructureOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    description: str | None
+    image_url: str | None
+
+
+# ---------- Enquiries ----------
+def _clean_phone(value: str) -> str:
+    """+91, 91, 0 prefix aur spaces hatake 10 digit mobile number deta hai."""
+    digits = re.sub(r"[\s\-]", "", value)
+    if digits.startswith("+91"):
+        digits = digits[3:]
+    elif digits.startswith("91") and len(digits) == 12:
+        digits = digits[2:]
+    elif digits.startswith("0") and len(digits) == 11:
+        digits = digits[1:]
+    if not re.fullmatch(r"[6-9]\d{9}", digits):
+        raise ValueError("Enter a valid 10-digit Indian mobile number")
+    return digits
+
+
+class EnquiryCreate(BaseModel):
+    name: str = Field(min_length=2, max_length=100)
+    phone: str
+    email: EmailStr | None = None
+    course_interest: str | None = Field(default=None, max_length=120)
+    message: str | None = Field(default=None, max_length=1000)
+
+    @field_validator("phone")
+    @classmethod
+    def validate_phone(cls, value: str) -> str:
+        return _clean_phone(value)
+
+
+class EnquiryReceipt(BaseModel):
+    id: int
+    message: str
+
+
+class EnquiryOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    phone: str
+    email: str | None
+    course_interest: str | None
+    message: str | None
+    source: str
+    created_at: datetime
