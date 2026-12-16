@@ -3,6 +3,7 @@ from pydantic import (BaseModel, EmailStr, ConfigDict, Field,
                       computed_field, model_validator)
 from .models import Role, NoticeCategory
 from typing import Annotated, Literal
+from datetime import datetime, date, timedelta, timezone
 
 
 # ---------- Department ----------
@@ -275,3 +276,118 @@ class ExamOut(BaseModel):
     venue: str | None
     subject_name: str | None = None
     subject_code: str | None = None
+
+# ---------- Scholarships ----------
+IST = timezone(timedelta(hours=5, minutes=30))
+
+
+class ScholarshipCreate(BaseModel):
+    name: str = Field(min_length=3, max_length=150)
+    description: str | None = None
+    eligibility: str | None = None
+    amount: str | None = Field(default=None, max_length=50)
+    start_date: date | None = None
+    last_date: date
+    apply_link: str | None = Field(default=None, max_length=255)
+
+    @model_validator(mode="after")
+    def check_dates(self):
+        if self.start_date and self.last_date < self.start_date:
+            raise ValueError("last_date cannot be before start_date")
+        return self
+
+
+class ScholarshipUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=3, max_length=150)
+    description: str | None = None
+    eligibility: str | None = None
+    amount: str | None = Field(default=None, max_length=50)
+    start_date: date | None = None
+    last_date: date | None = None
+    apply_link: str | None = Field(default=None, max_length=255)
+
+
+class ScholarshipOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    description: str | None
+    eligibility: str | None
+    amount: str | None
+    start_date: date | None
+    last_date: date
+    apply_link: str | None
+
+    @computed_field
+    @property
+    def days_left(self) -> int:
+        return (self.last_date - datetime.now(IST).date()).days
+
+    @computed_field
+    @property
+    def status(self) -> str:
+        today = datetime.now(IST).date()
+        if self.last_date < today:
+            return "closed"
+        if self.start_date and self.start_date > today:
+            return "upcoming"
+        return "open"
+
+
+# ---------- Courses ----------
+class CourseCreate(BaseModel):
+    name: str = Field(min_length=3, max_length=120)
+    duration_years: int = Field(ge=1, le=8)
+    seats: int | None = Field(default=None, ge=0)
+    eligibility: str | None = None
+    min_percentage: float | None = Field(default=None, ge=0, le=100)
+    admission_process: str | None = None
+    tuition_fee_per_year: int | None = Field(default=None, ge=0)
+    other_fee_per_year: int | None = Field(default=None, ge=0)
+
+
+class CourseUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=3, max_length=120)
+    duration_years: int | None = Field(default=None, ge=1, le=8)
+    seats: int | None = Field(default=None, ge=0)
+    eligibility: str | None = None
+    min_percentage: float | None = Field(default=None, ge=0, le=100)
+    admission_process: str | None = None
+    tuition_fee_per_year: int | None = Field(default=None, ge=0)
+    other_fee_per_year: int | None = Field(default=None, ge=0)
+
+
+class CourseOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    duration_years: int
+    seats: int | None
+    eligibility: str | None
+    min_percentage: float | None
+    admission_process: str | None
+    tuition_fee_per_year: int | None
+    other_fee_per_year: int | None
+
+    @computed_field
+    @property
+    def total_fee_per_year(self) -> int | None:
+        if self.tuition_fee_per_year is None and self.other_fee_per_year is None:
+            return None
+        return (self.tuition_fee_per_year or 0) + (self.other_fee_per_year or 0)
+
+    @computed_field
+    @property
+    def total_course_fee(self) -> int | None:
+        yearly = self.total_fee_per_year
+        return yearly * self.duration_years if yearly is not None else None
+
+
+class EligibilityResult(BaseModel):
+    course_id: int
+    course_name: str
+    eligible: bool
+    min_percentage: float | None
+    note: str
