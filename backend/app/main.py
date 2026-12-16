@@ -17,7 +17,9 @@ from .routers import (auth_router, departments, notices, events, faculty,
 from .routers import (auth_router, departments, notices, events, faculty,
                       subjects, timetable, exams, scholarships, courses,
                       hostels, infrastructure, enquiries, admin_users)
-
+from .routers import (auth_router, departments, notices, events, faculty,
+                      subjects, timetable, exams, scholarships, courses,
+                      hostels, infrastructure, enquiries, admin_users, documents)
 
 
 Base.metadata.create_all(bind=engine)
@@ -50,6 +52,7 @@ app.include_router(hostels.router)
 app.include_router(infrastructure.router)
 app.include_router(enquiries.router)
 app.include_router(admin_users.router)
+app.include_router(documents.router)
 
 
 

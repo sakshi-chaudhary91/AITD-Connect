@@ -540,3 +540,38 @@ class ChangePassword(BaseModel):
 
 class Message(BaseModel):
     detail: str
+
+# ---------- Chatbot documents ----------
+DocType = Literal["notice", "syllabus", "fees", "admission", "other"]
+
+
+class DocumentOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    title: str
+    doc_type: str
+    file_path: str
+    ingested: bool
+    num_chunks: int
+    uploaded_on: datetime
+
+    @computed_field
+    @property
+    def file_url(self) -> str:
+        return f"/files/{self.file_path}"
+
+
+class DocumentUploadOut(DocumentOut):
+    pages: int
+    empty_pages: int
+    warning: str | None = None
+
+
+class ChunkOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    page_number: int
+    chunk_index: int
+    text: str
