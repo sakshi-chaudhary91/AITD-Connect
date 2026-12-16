@@ -157,3 +157,39 @@ class FacultyOut(BaseModel):
     office_hours: str | None
     photo_url: str | None
     department_id: int
+
+# ---------- Subjects / Syllabus ----------
+class SubjectCreate(BaseModel):
+    code: str = Field(min_length=2, max_length=20)
+    name: str = Field(min_length=2, max_length=150)
+    department_id: int
+    semester: int = Field(ge=1, le=8)
+    credits: int | None = Field(default=None, ge=0, le=30)
+    syllabus_text: str | None = None
+
+
+class SubjectUpdate(BaseModel):
+    code: str | None = Field(default=None, min_length=2, max_length=20)
+    name: str | None = Field(default=None, min_length=2, max_length=150)
+    department_id: int | None = None
+    semester: int | None = Field(default=None, ge=1, le=8)
+    credits: int | None = Field(default=None, ge=0, le=30)
+    syllabus_text: str | None = None
+
+
+class SubjectOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    code: str
+    name: str
+    department_id: int
+    semester: int
+    credits: int | None
+    syllabus_text: str | None
+    syllabus_file: str | None
+
+    @computed_field
+    @property
+    def syllabus_url(self) -> str | None:
+        return f"/files/{self.syllabus_file}" if self.syllabus_file else None

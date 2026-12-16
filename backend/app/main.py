@@ -7,6 +7,7 @@ from .database import Base, engine
 from . import models  # noqa: F401  (tables register hoti hain)
 from .routers import auth_router, departments, notices
 from .routers import auth_router, departments, notices, events, faculty
+from .routers import auth_router, departments, notices, events, faculty, subjects
 
 
 
@@ -31,6 +32,7 @@ app.include_router(departments.router)
 app.include_router(notices.router)
 app.include_router(events.router)
 app.include_router(faculty.router)
+app.include_router(subjects.router)
 
 
 
