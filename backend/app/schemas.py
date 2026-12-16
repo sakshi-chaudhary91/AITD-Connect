@@ -496,3 +496,47 @@ class EnquiryOut(BaseModel):
     message: str | None
     source: str
     created_at: datetime
+
+# ---------- Admin: user management ----------
+class AdminUserCreate(BaseModel):
+    name: str = Field(min_length=2, max_length=100)
+    email: EmailStr
+    password: str = Field(min_length=6, max_length=72)
+    role: Role = Role.student
+    department_id: int | None = None
+    semester: int | None = Field(default=None, ge=1, le=8)
+
+    @model_validator(mode="after")
+    def check_role_rules(self):
+        if self.role in (Role.faculty, Role.dept_admin) and self.department_id is None:
+            raise ValueError("department_id is required for faculty and dept_admin")
+        if self.semester is not None and self.role != Role.student:
+            raise ValueError("semester is only for students")
+        return self
+
+
+class AdminUserUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=2, max_length=100)
+    role: Role | None = None
+    department_id: int | None = None
+    semester: int | None = Field(default=None, ge=1, le=8)
+
+
+class PasswordReset(BaseModel):
+    new_password: str = Field(min_length=6, max_length=72)
+
+
+# ---------- Self-service ----------
+class ProfileUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=2, max_length=100)
+    department_id: int | None = None
+    semester: int | None = Field(default=None, ge=1, le=8)
+
+
+class ChangePassword(BaseModel):
+    current_password: str
+    new_password: str = Field(min_length=6, max_length=72)
+
+
+class Message(BaseModel):
+    detail: str

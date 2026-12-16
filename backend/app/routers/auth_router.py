@@ -62,3 +62,41 @@ def login(form: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get
 def me(current_user: models.User = Depends(get_current_user)):
     """Logged-in user ki profile."""
     return current_user
+
+@router.put("/me", response_model=schemas.UserOut)
+def update_me(data: schemas.ProfileUpdate,
+              current_user: models.User = Depends(get_current_user),
+              db: Session = Depends(get_db)):
+    """Student apna naam, department ya semester badal sakta hai. Role nahi badal sakta."""
+    changes = data.model_dump(exclude_unset=True)
+
+    if current_user.role != models.Role.student and (
+            "department_id" in changes or "semester" in changes):
+        raise HTTPException(
+            status_code=403,
+            detail="Department and semester of staff accounts can be changed only by an admin")
+    if "name" in changes and changes["name"] is None:
+        raise HTTPException(status_code=400, detail="name cannot be empty")
+    if changes.get("department_id") is not None and not db.get(
+            models.Department, changes["department_id"]):
+        raise HTTPException(status_code=400, detail="Invalid department")
+
+    for field, value in changes.items():
+        setattr(current_user, field, value)
+    db.commit()
+    db.refresh(current_user)
+    return current_user
+
+
+@router.post("/change-password", response_model=schemas.Message)
+def change_password(data: schemas.ChangePassword,
+                    current_user: models.User = Depends(get_current_user),
+                    db: Session = Depends(get_db)):
+    if not verify_password(data.current_password, current_user.password_hash):
+        raise HTTPException(status_code=400, detail="Current password is incorrect")
+    if data.current_password == data.new_password:
+        raise HTTPException(status_code=400,
+                            detail="New password must be different from the current one")
+    current_user.password_hash = hash_password(data.new_password)
+    db.commit()
+    return {"detail": "Password changed successfully"}

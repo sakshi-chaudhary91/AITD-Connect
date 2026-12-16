@@ -14,6 +14,9 @@ from .routers import (auth_router, departments, notices, events, faculty,
 from .routers import (auth_router, departments, notices, events, faculty,
                       subjects, timetable, exams, scholarships, courses,
                       hostels, infrastructure, enquiries)
+from .routers import (auth_router, departments, notices, events, faculty,
+                      subjects, timetable, exams, scholarships, courses,
+                      hostels, infrastructure, enquiries, admin_users)
 
 
 
@@ -46,6 +49,7 @@ app.include_router(courses.router)
 app.include_router(hostels.router)
 app.include_router(infrastructure.router)
 app.include_router(enquiries.router)
+app.include_router(admin_users.router)
 
 
 
