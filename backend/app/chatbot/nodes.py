@@ -92,7 +92,10 @@ def understand(state: ChatState) -> dict:
         data = parse_json(ask_llm(UNDERSTAND_PROMPT.format(question=question)))
         intent = data.get("intent") if data.get("intent") in INTENTS else "document"
         language = data.get("language") if data.get("language") in LANGUAGES else guess_language(question)
-        query = str(data.get("search_query") or "").strip()
+        raw_query = data.get("search_query") or ""
+        # The model sometimes returns a list of keywords instead of one string.
+        query = " ".join(map(str, raw_query)) if isinstance(raw_query, list) else str(raw_query)
+        query = query.strip()
     except Exception:
         # If the model is unavailable, continue with safe defaults.
         intent, language, query = "document", guess_language(question), ""
