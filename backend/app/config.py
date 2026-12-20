@@ -17,6 +17,7 @@ DATABASE_URL = os.getenv("DATABASE_URL", f"sqlite:///{BASE_DIR / 'aitd_connect.d
 # Chatbot
 GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
 LLM_MODEL = "openai/gpt-oss-20b"
+LLM_REASONING_EFFORT = "low"  # "low", "medium" or "high" for gpt-oss models; None keeps the model default
 STT_MODEL = "whisper-large-v3-turbo"  # voice input ke liye (baad me use hoga)
 EMBEDDING_MODEL = "paraphrase-multilingual-MiniLM-L12-v2"  # Hindi/Hinglish ke liye
 

@@ -29,7 +29,8 @@ def main() -> None:
             print(f"\nBot: {result.answer}")
             for source in result.sources:
                 print(f"     Source: {source['title']}, page {source['page']}")
-            print(f"     [route={result.route}  keywords={result.search_query!r}  {result.latency_ms:.0f} ms]\n")
+            print(f"     [route={result.route}  keywords={result.search_query!r}  {result.latency_ms:.0f} ms]")
+            print("     steps: " + " > ".join(f"{name} {seconds}s" for name, seconds in result.trace) + "\n")
 
 
 if __name__ == "__main__":

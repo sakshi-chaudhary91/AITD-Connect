@@ -60,6 +60,7 @@ class ChatResult:
     route: str                 # rag, fallback, greeting, other or error
     search_query: str | None   # the English keywords used for retrieval
     latency_ms: float
+    trace: list[tuple[str, float]]  # (node name, seconds) for every step that ran
 
 
 def ask(db, question: str) -> ChatResult:
@@ -70,12 +71,26 @@ def ask(db, question: str) -> ChatResult:
     if len(question) > MAX_QUESTION_CHARS:
         raise ValueError(f"Question is too long (max {MAX_QUESTION_CHARS} characters)")
 
-    started = time.perf_counter()
-    state = get_graph().invoke({"question": question}, config={"configurable": {"db": db}})
+    started = last = time.perf_counter()
+    state: dict = {"question": question}
+    trace: list[tuple[str, float]] = []
+
+    # Stream the graph so that every node can be timed. Each update holds the
+    # changes made by one node, and applying them in order rebuilds the final state.
+    for update in get_graph().stream({"question": question},
+                                     config={"configurable": {"db": db}},
+                                     stream_mode="updates"):
+        now = time.perf_counter()
+        for node, changes in update.items():
+            state.update(changes or {})
+            trace.append((node, round(now - last, 2)))
+        last = now
+
     return ChatResult(
         answer=state["answer"],
         sources=state.get("sources", []),
         route=state["route"],
         search_query=state.get("search_query") or None,
         latency_ms=round((time.perf_counter() - started) * 1000, 1),
+        trace=trace,
     )
