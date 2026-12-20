@@ -26,6 +26,7 @@ NOT_FOUND = "NOT_FOUND"
 INTENTS = {"document", "greeting", "other"}
 LANGUAGES = set(LANGUAGE_INSTRUCTIONS)
 CITATION_RE = re.compile(r"\[(\d+)\]")
+DEVANAGARI_RE = re.compile(r"[\u0900-\u097F]")
 HINGLISH_HINTS = {"kya", "hai", "hain", "kitne", "kitni", "kitna", "ka", "ki", "ke", "kab",
                   "batao", "btao", "mera", "meri", "kaun", "kaise", "hota", "hoga"}
 
@@ -66,11 +67,25 @@ def parse_json(text: str) -> dict:
 
 
 def guess_language(text: str) -> str:
-    """Rough guess used only when the model could not tell us the language."""
-    if re.search(r"[\u0900-\u097F]", text):
+    """Rough guess from the text itself, used when the model's answer cannot be trusted."""
+    if DEVANAGARI_RE.search(text):
         return "hindi"
     words = set(re.findall(r"[a-z]+", text.lower()))
     return "hinglish" if words & HINGLISH_HINTS else "english"
+
+
+def resolve_language(question: str, model_language: str | None) -> str:
+    """
+    Decide the reply language. The script of the question settles the clear cases,
+    because the model often calls Hinglish "hindi".
+    """
+    if DEVANAGARI_RE.search(question):
+        return "hindi"
+    if model_language == "hindi":
+        return "hinglish"  # Hindi written in Latin letters is Hinglish
+    if model_language == "english" and guess_language(question) == "hinglish":
+        return "hinglish"
+    return model_language if model_language in LANGUAGES else guess_language(question)
 
 
 def format_context(chunks: list) -> str:
@@ -91,7 +106,7 @@ def understand(state: ChatState) -> dict:
     try:
         data = parse_json(ask_llm(UNDERSTAND_PROMPT.format(question=question)))
         intent = data.get("intent") if data.get("intent") in INTENTS else "document"
-        language = data.get("language") if data.get("language") in LANGUAGES else guess_language(question)
+        language = resolve_language(question, data.get("language"))
         raw_query = data.get("search_query") or ""
         # The model sometimes returns a list of keywords instead of one string.
         query = " ".join(map(str, raw_query)) if isinstance(raw_query, list) else str(raw_query)
