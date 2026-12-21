@@ -88,24 +88,31 @@ class BM25Retriever:
         self._chunks = chunks
         # The title is indexed too, so a question that names the document still matches.
         corpus = [tokenize(f"{c.title} {c.text}") for c in chunks]
+        self._token_sets = [set(tokens) for tokens in corpus]
         self._bm25 = BM25Okapi(corpus) if chunks else None
 
     def __len__(self) -> int:
         return len(self._chunks)
 
     def search(self, query: str, k: int = 4, doc_type: str | None = None) -> list[RetrievedChunk]:
-        """Return up to k chunks ordered by relevance. Chunks with no match are never returned."""
+        """
+        Return up to k chunks ordered by relevance. A chunk is only returned if it
+        shares at least one word with the question. (The BM25 score alone cannot
+        decide this: in a very small collection it can be zero or negative even
+        for a chunk that matches.)
+        """
         tokens = tokenize(query)
         if not tokens or self._bm25 is None:
             return []
 
+        wanted = set(tokens)
         scores = self._bm25.get_scores(tokens)
         ranked = sorted(range(len(scores)), key=lambda i: scores[i], reverse=True)
 
         results = []
         for i in ranked:
-            if scores[i] <= 0:
-                break
+            if not (wanted & self._token_sets[i]):
+                continue
             chunk = self._chunks[i]
             if doc_type and chunk.doc_type != doc_type:
                 continue

@@ -2,9 +2,17 @@
 
 UNDERSTAND_PROMPT = """You prepare a student's question for a college information chatbot.
 Return ONLY a JSON object with these keys:
-- "intent": "document" if the question asks for college information (syllabus, subjects, credits, curriculum, marks, exams, rules, fees, notices, and so on), "greeting" for hello, thanks or small talk, "other" if it is unrelated to the college.
+- "intent": one of
+  "database" - the question is about the class timetable, exam dates, scholarships, events, faculty members, courses and fees, hostels, campus facilities, or the list of subjects of a semester;
+  "document" - the question needs the text of college documents, for example the detailed syllabus, units, topics, credits or marks of a subject, rules or notices;
+  "greeting" - hello, thanks or small talk;
+  "other" - unrelated to the college.
+- "topic": for intent "database" one of timetable, exams, scholarships, events, faculty, courses, hostels, infrastructure, subjects. Otherwise "none".
+- "semester": the semester number from 1 to 8 if the question names one, otherwise null.
+- "day": "today", "tomorrow" or a weekday (mon, tue, wed, thu, fri, sat, sun) if the question names one, otherwise null.
+- "name": the person, subject or course name to search for if the question names one, otherwise null.
 - "language": the language the student wrote in: "english", "hindi" (Devanagari script) or "hinglish" (Hindi written in English letters).
-- "search_query": 3 to 10 English keywords for searching the college documents. Keep subject codes, numbers and semester numbers exactly as written. Use an empty string if the intent is not "document".
+- "search_query": one string of 3 to 8 English keywords separated by spaces, for searching the college documents. Do not repeat the same idea. Keep subject codes, numbers and semester numbers exactly as written. Use an empty string if the intent is not "document".
 
 Question: {question}"""
 
@@ -15,6 +23,7 @@ Rules:
 - Never use outside knowledge. Never guess numbers, dates or names.
 - Cite the context items you used by their number in square brackets, like [1] or [2][3], right after the statement they support.
 - Reply in {language}.
+- Today is {today}. The student: {student}.
 - Keep the answer short and clear.
 - When you read a table, take each value from the correct column by using the header rows of that table.
 - Table abbreviations: L = lecture periods, T = tutorial periods, P = practical periods, CT = class test marks, TA = teacher assessment marks, PS = practical sessional marks, TE = theory end-semester marks, PE = practical end-semester marks.
@@ -63,4 +72,10 @@ ERROR_REPLIES = {
     "english": "The assistant is temporarily unavailable. Please try again in a moment.",
     "hindi": "असिस्टेंट अभी उपलब्ध नहीं है। कृपया थोड़ी देर बाद फिर कोशिश करें।",
     "hinglish": "Assistant abhi available nahi hai. Kripya thodi der baad phir koshish karein.",
+}
+
+PROFILE_REPLIES = {
+    "english": "To answer this I need your branch and semester. Please log in to your student account and make sure your department and semester are set in your profile.",
+    "hindi": "इसका जवाब देने के लिए मुझे आपकी ब्रांच और सेमेस्टर चाहिए। कृपया अपने स्टूडेंट अकाउंट में लॉग इन करें और प्रोफ़ाइल में विभाग और सेमेस्टर भरें।",
+    "hinglish": "Iska jawab dene ke liye mujhe aapki branch aur semester chahiye. Kripya apne student account me login karein aur profile me department aur semester bharein.",
 }
