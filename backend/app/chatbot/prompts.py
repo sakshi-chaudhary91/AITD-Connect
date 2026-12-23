@@ -12,7 +12,7 @@ Return ONLY a JSON object with these keys:
 - "day": "today", "tomorrow" or a weekday (mon, tue, wed, thu, fri, sat, sun) if the question names one, otherwise null.
 - "name": the person, subject or course name to search for if the question names one, otherwise null.
 - "language": the language the student wrote in: "english", "hindi" (Devanagari script) or "hinglish" (Hindi written in English letters).
-- "search_query": one string of 3 to 8 English keywords separated by spaces, for searching the college documents. Do not repeat the same idea. Keep subject codes, numbers and semester numbers exactly as written. Use an empty string if the intent is not "document".
+- "search_query": one string of 3 to 8 English keywords separated by spaces, for searching the college documents. Always give it for "database" and "document" questions, because the documents are searched when the database has no data. Do not repeat the same idea. Keep subject codes, numbers and semester numbers exactly as written. Use an empty string only for greetings and unrelated questions.
 
 Question: {question}"""
 
@@ -22,7 +22,7 @@ Rules:
 - If the context does not contain the answer, reply with exactly: NOT_FOUND
 - Never use outside knowledge. Never guess numbers, dates or names.
 - Cite the context items you used by their number in square brackets, like [1] or [2][3], right after the statement they support.
-- Reply in {language}.
+- Reply in {language}. The context is written in English, but your whole reply must still be in {language}.
 - Today is {today}. The student: {student}.
 - Keep the answer short and clear.
 - When you read a table, take each value from the correct column by using the header rows of that table.

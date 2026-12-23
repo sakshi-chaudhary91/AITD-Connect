@@ -129,6 +129,14 @@ def clean_filters(data: dict) -> dict:
             "name": text_or_none(data.get("name"))}
 
 
+# Some models write non-breaking hyphens and spaces, which break copying and searching.
+TYPOGRAPHY_FIXES = str.maketrans({"\u2010": "-", "\u2011": "-", "\u00a0": " ", "\u202f": " "})
+
+
+def clean_answer(text: str) -> str:
+    return text.translate(TYPOGRAPHY_FIXES)
+
+
 def valid_citations(text: str, chunk_count: int) -> list[int]:
     """Citation numbers in the text that point to a real chunk, without duplicates."""
     return sorted({int(n) for n in CITATION_RE.findall(text) if 1 <= int(n) <= chunk_count})
@@ -157,7 +165,7 @@ def understand(state: ChatState) -> dict:
         intent, language, query = "document", guess_language(question), ""
     if intent == "database" and topic not in lookups.TOPICS:
         intent = "document"
-    if intent == "document" and not query:
+    if intent in {"document", "database"} and not query:
         query = question
     return {"intent": intent, "topic": topic or "", "filters": filters, "language": language,
             "search_query": query, "attempts": 0, "llm_down": llm_down}
@@ -234,7 +242,7 @@ def finalize(state: ChatState) -> dict:
             "document_id": None if chunk.doc_type == "database" else chunk.document_id,
             "chunk_id": None if chunk.doc_type == "database" else chunk.chunk_id,
         })
-    return {"answer": state["draft"], "sources": sources,
+    return {"answer": clean_answer(state["draft"]), "sources": sources,
             "route": "database" if from_database else "rag"}
 
 
