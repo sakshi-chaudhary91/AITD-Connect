@@ -1,14 +1,11 @@
-from datetime import datetime, date
-from pydantic import (BaseModel, EmailStr, ConfigDict, Field,
-                      computed_field, model_validator)
-from .models import Role, NoticeCategory
-from typing import Annotated, Literal
-from datetime import datetime, date, timedelta, timezone
 import re
-from pydantic import (BaseModel, EmailStr, ConfigDict, Field,
-                      computed_field, model_validator, field_validator)
-from .models import Role, NoticeCategory
+from datetime import date, datetime, timedelta, timezone
+from typing import Annotated, Literal
 
+from pydantic import (BaseModel, ConfigDict, EmailStr, Field, computed_field,
+                      field_validator, model_validator)
+
+from .models import NoticeCategory, Role
 
 # ---------- Department ----------
 class DepartmentCreate(BaseModel):
