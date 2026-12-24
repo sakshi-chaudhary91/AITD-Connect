@@ -2,25 +2,13 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
+from . import models  # noqa: F401  (importing the models registers the tables)
 from .config import UPLOAD_DIR
 from .database import Base, engine
-from . import models  # noqa: F401  (tables register hoti hain)
-from .routers import auth_router, departments, notices
-from .routers import auth_router, departments, notices, events, faculty
-from .routers import auth_router, departments, notices, events, faculty, subjects
-from .routers import auth_router, departments, notices, events, faculty, subjects, timetable, exams
-from .routers import (auth_router, departments, notices, events, faculty,
-                      subjects, timetable, exams, scholarships, courses)
 from .routers import (auth_router, departments, notices, events, faculty,
                       subjects, timetable, exams, scholarships, courses,
-                      hostels, infrastructure, enquiries)
-from .routers import (auth_router, departments, notices, events, faculty,
-                      subjects, timetable, exams, scholarships, courses,
-                      hostels, infrastructure, enquiries, admin_users)
-from .routers import (auth_router, departments, notices, events, faculty,
-                      subjects, timetable, exams, scholarships, courses,
-                      hostels, infrastructure, enquiries, admin_users, documents)
-
+                      hostels, infrastructure, enquiries, admin_users,
+                      documents, chat)
 
 Base.metadata.create_all(bind=engine)
 
@@ -33,7 +21,7 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # deployment se pehle specific domain pe limit karenge
+    allow_origins=["*"],  # restrict this to the real website address before deployment
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -53,10 +41,10 @@ app.include_router(infrastructure.router)
 app.include_router(enquiries.router)
 app.include_router(admin_users.router)
 app.include_router(documents.router)
+app.include_router(chat.router)
+app.include_router(chat.admin_router)
 
-
-
-# Uploaded PDFs yahan se khulenge: http://127.0.0.1:8000/files/<naam>.pdf
+# Uploaded PDFs open at: http://127.0.0.1:8000/files/<file name>.pdf
 app.mount("/files", StaticFiles(directory=UPLOAD_DIR), name="files")
 
 

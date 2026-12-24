@@ -575,3 +575,51 @@ class ChunkOut(BaseModel):
     page_number: int
     chunk_index: int
     text: str
+
+# ---------- Chatbot ----------
+class ChatRequest(BaseModel):
+    message: str = Field(min_length=1, max_length=500)
+
+
+class ChatSource(BaseModel):
+    kind: str                  # "database" or "document"
+    title: str
+    page: int | None = None    # only for documents
+
+
+class ChatResponse(BaseModel):
+    answer: str
+    sources: list[ChatSource]
+    route: str                 # rag, database, fallback, profile, greeting, other or error
+    answered: bool             # False when the bot could not find the information
+    latency_ms: float
+
+
+class ChatLogOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    user_id: int | None
+    question: str
+    answer: str | None
+    route: str | None
+    answered: bool
+    latency_ms: float | None
+    created_at: datetime
+
+
+class ChatCount(BaseModel):
+    label: str
+    count: int
+
+
+class ChatStats(BaseModel):
+    days: int
+    total_questions: int
+    answered: int
+    unanswered: int
+    answer_rate: float | None          # percent, None when nobody has asked anything yet
+    average_latency_ms: float | None
+    by_route: list[ChatCount]
+    top_unanswered: list[ChatCount]    # questions the bot could not answer, most asked first
+    questions_per_day: list[ChatCount]
