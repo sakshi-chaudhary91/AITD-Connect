@@ -12,7 +12,7 @@ Return ONLY a JSON object with these keys:
 - "day": "today", "tomorrow" or a weekday (mon, tue, wed, thu, fri, sat, sun) if the question names one, otherwise null.
 - "name": the person, subject or course name to search for if the question names one, otherwise null.
 - "language": the language the student wrote in: "english", "hindi" (Devanagari script) or "hinglish" (Hindi written in English letters).
-- "search_query": one string of 3 to 8 English keywords separated by spaces, for searching the college documents. Always give it for "database" and "document" questions, because the documents are searched when the database has no data. Do not repeat the same idea. Keep subject codes, numbers and semester numbers exactly as written. Use an empty string only for greetings and unrelated questions.
+- "search_query": one string of 3 to 8 English keywords separated by spaces, for searching the college documents. Always give it for "database" and "document" questions, because the documents are searched when the database has no data. Do not repeat the same idea. Keep subject codes, numbers and semester numbers exactly as written. Never add a year or a number that is not in the question. Use an empty string only for greetings and unrelated questions.
 
 Question: {question}"""
 
@@ -25,6 +25,7 @@ Rules:
 - Reply in {language}. The context is written in English, but your whole reply must still be in {language}.
 - Today is {today}. The student: {student}.
 - Keep the answer short and clear.
+- Always name the item you are talking about (the scholarship, exam, course or subject) and, when the context gives it, how many days are left.
 - When you read a table, take each value from the correct column by using the header rows of that table.
 - Table abbreviations: L = lecture periods, T = tutorial periods, P = practical periods, CT = class test marks, TA = teacher assessment marks, PS = practical sessional marks, TE = theory end-semester marks, PE = practical end-semester marks.
 
